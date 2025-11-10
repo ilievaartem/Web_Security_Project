@@ -1,0 +1,57 @@
+### Multi-User Security Testing для GameMarket
+
+### 1. Test public endpoint (no auth required)
+GET http://localhost:8080/
+Accept: text/html
+
+### 2. Test Hello User endpoint (any authenticated user)
+GET http://localhost:8080/api/games/hello/user
+Authorization: Basic dXNlcjp1c2Vy
+
+### 3. Test Hello Admin endpoint (ADMIN role required)
+GET http://localhost:8080/api/games/admin/hello
+Authorization: Basic YWRtaW46YWRtaW4=
+
+### 4. Test Hello SuperAdmin endpoint (SUPERADMIN role required)
+GET http://localhost:8080/api/games/superadmin/hello
+Authorization: Basic c3VwZXJhZG1pbjpzdXBlcmFkbWlu
+
+### 5. Test Admin Stats (ADMIN role required)
+GET http://localhost:8080/api/games/admin/stats
+Authorization: Basic YWRtaW46YWRtaW4=
+
+### 6. Test Admin Clear Games (ADMIN role required)
+DELETE http://localhost:8080/api/games/admin/clear
+Authorization: Basic YWRtaW46YWRtaW4=
+
+### 7. Test SuperAdmin System Info (SUPERADMIN role required)
+GET http://localhost:8080/api/games/superadmin/system-info
+Authorization: Basic c3VwZXJhZG1pbjpzdXBlcmFkbWlu
+
+### 8. Test SuperAdmin Backup (SUPERADMIN role required)
+POST http://localhost:8080/api/games/superadmin/backup
+Authorization: Basic c3VwZXJhZG1pbjpzdXBlcmFkbWlu
+
+### 9. Test unauthorized access to admin endpoint with user credentials (should fail)
+GET http://localhost:8080/api/games/admin/hello
+Authorization: Basic dXNlcjp1c2Vy
+
+### 10. Test unauthorized access to superadmin endpoint with admin credentials (should fail)
+GET http://localhost:8080/api/games/superadmin/hello
+Authorization: Basic YWRtaW46YWRtaW4=
+
+### 11. Test games list (authenticated users)
+GET http://localhost:8080/api/games
+Authorization: Basic dXNlcjp1c2Vy
+
+### 12. Test create game (authenticated users)
+POST http://localhost:8080/api/games
+Authorization: Basic dXNlcjp1c2Vy
+Content-Type: application/json
+
+{
+  "title": "Test Game",
+  "platform": "PC",
+  "price": 29.99,
+  "seller": "user"
+}

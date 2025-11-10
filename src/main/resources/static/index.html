@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Game Market</title>
+  <title>Game Market - Multi-User System</title>
   <link rel="stylesheet" href="/assets/style.css" />
 </head>
 <body>
 <header>
-  <h1>Game Market</h1>
+  <h1>Game Market - Multi-User Security 2025</h1>
 </header>
 
 <!-- Authentication Panel -->
@@ -19,11 +19,15 @@
       <div class="grid">
         <div class="row">
           <label for="authUser">Користувач</label>
-          <input id="authUser" placeholder="admin" />
+          <select id="authUser">
+            <option value="user">user (USER role)</option>
+            <option value="admin">admin (ADMIN role)</option>
+            <option value="superadmin">superadmin (SUPERADMIN role)</option>
+          </select>
         </div>
         <div class="row">
           <label for="authPass">Пароль</label>
-          <input id="authPass" type="password" placeholder="admin" />
+          <input id="authPass" type="password" placeholder="Введіть пароль" />
         </div>
       </div>
       <div style="height:8px"></div>
@@ -35,306 +39,121 @@
 
     <div id="loggedInPanel" style="display: none;">
       <div class="toolbar">
-        <span class="pill" id="userInfo">Адміністратор</span>
+        <span class="pill" id="userInfo">Користувач</span>
         <button id="logoutBtn" class="btn-warn">Вийти</button>
       </div>
       <div style="height:8px"></div>
+
+      <!-- Multi-user Test Endpoints -->
       <div class="toolbar">
-        <small>Тестові ендпоїнти:</small>
+        <small>Тестові multi-user ендпоїнти:</small>
         <button id="testHelloUser" class="btn-primary">Hello User</button>
         <button id="testHelloAdmin" class="btn-primary">Hello Admin</button>
-        <button id="testHelloUnknown" class="btn-primary">Hello Unknown</button>
-        <span class="muted" id="helloResult"></span>
+        <button id="testHelloSuperAdmin" class="btn-primary">Hello SuperAdmin</button>
+      </div>
+
+      <div class="toolbar">
+        <small>Admin ендпоїнти:</small>
+        <button id="testAdminStats" class="btn-secondary">Admin Stats</button>
+        <button id="testAdminClear" class="btn-warn">Clear Games</button>
+      </div>
+
+      <div class="toolbar">
+        <small>SuperAdmin ендпоїнти:</small>
+        <button id="testSystemInfo" class="btn-secondary">System Info</button>
+        <button id="testBackup" class="btn-secondary">Create Backup</button>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <span class="muted" id="testResult">Результат тестування з'явиться тут</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Admin Panel - Hidden by default -->
-<main id="adminPanel" style="display: none;">
-  <section class="card" aria-labelledby="tbl-heading">
-    <h2 id="tbl-heading">Ігри на продаж (Адмін панель)</h2>
-    <div class="content">
-      <div class="toolbar">
-        <button class="btn-primary" id="refreshBtn">Оновити</button>
-        <span class="pill" id="countLabel">0 записів</span>
-        <span class="muted">Клік по рядку — редагувати</span>
-      </div>
-      <div style="overflow:auto">
-        <table id="gamesTable" aria-describedby="tbl-heading">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Назва</th>
-              <th>Платформа</th>
-              <th>Ціна, $</th>
-              <th>Продавець</th>
-              <th>Дії</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
+<!-- Games Management Panel -->
+<section class="card" aria-labelledby="games-heading">
+  <h2 id="games-heading">Управління іграми</h2>
+  <div class="content">
+    <div class="toolbar">
+      <button id="loadGames" class="btn-primary">Завантажити ігри</button>
+      <button id="addGame" class="btn-primary">Додати гру</button>
     </div>
-    <div class="footer">
-      <span class="muted"></span>
-      <div>
-        <button class="btn-warn" id="clearFormBtn">Очистити форму</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="card" aria-labelledby="form-heading">
-    <h2 id="form-heading">Форма редагування</h2>
-    <div class="content">
-      <form id="gameForm">
-        <input type="hidden" id="id" />
-        <div class="grid">
-          <div class="row">
-            <label for="title">Назва</label>
-            <input id="title" required placeholder="The Witcher 3" />
-          </div>
-          <div class="row">
-            <label for="platform">Платформа</label>
-            <select id="platform" required>
-              <option value="">— Оберіть —</option>
-              <option>PC</option>
-              <option>PlayStation</option>
-              <option>Xbox</option>
-              <option>Nintendo</option>
-              <option>Mobile</option>
-            </select>
-          </div>
-          <div class="row">
-            <label for="price">Ціна</label>
-            <input id="price" type="number" min="0" step="0.01" placeholder="19.99" required />
-          </div>
-          <div class="row">
-            <label for="seller">Продавець</label>
-            <input id="seller" placeholder="Ivan" />
-          </div>
-        </div>
-        <div style="height:12px"></div>
-        <div class="actions">
-          <button type="submit" class="btn-green" id="createBtn">Створити</button>
-          <button type="button" id="updateBtn">Оновити</button>
-          <button type="button" class="btn-danger" id="deleteBtn">Видалити</button>
-        </div>
-      </form>
-    </div>
-  </section>
-</main>
+    <div id="gamesList"></div>
+  </div>
+</section>
 
 <script>
-  const API = '/api/games';
-  const $ = (id) => document.getElementById(id);
+// Multi-user authentication logic
+let currentAuth = null;
 
-  // Authentication state
-  let auth = null;
-  try {
-    auth = JSON.parse(localStorage.getItem('basicAuth') || 'null');
-  } catch(_) {
-    auth = null;
+document.getElementById('loginBtn').addEventListener('click', function() {
+  const username = document.getElementById('authUser').value;
+  const password = document.getElementById('authPass').value || username; // Default password same as username
+
+  currentAuth = btoa(username + ':' + password);
+
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('loggedInPanel').style.display = 'block';
+  document.getElementById('userInfo').textContent = username.toUpperCase() + ' Role';
+  document.getElementById('authStatus').textContent = 'Увійшли як ' + username;
+});
+
+document.getElementById('logoutBtn').addEventListener('click', function() {
+  currentAuth = null;
+  document.getElementById('loginForm').style.display = 'block';
+  document.getElementById('loggedInPanel').style.display = 'none';
+  document.getElementById('authPass').value = '';
+  document.getElementById('testResult').textContent = 'Результат тестування з\'явиться тут';
+});
+
+// Test endpoints functions
+document.getElementById('testHelloUser').addEventListener('click', () => testEndpoint('/api/games/hello/user'));
+document.getElementById('testHelloAdmin').addEventListener('click', () => testEndpoint('/api/games/admin/hello'));
+document.getElementById('testHelloSuperAdmin').addEventListener('click', () => testEndpoint('/api/games/superadmin/hello'));
+document.getElementById('testAdminStats').addEventListener('click', () => testEndpoint('/api/games/admin/stats'));
+document.getElementById('testAdminClear').addEventListener('click', () => testEndpoint('/api/games/admin/clear', 'DELETE'));
+document.getElementById('testSystemInfo').addEventListener('click', () => testEndpoint('/api/games/superadmin/system-info'));
+document.getElementById('testBackup').addEventListener('click', () => testEndpoint('/api/games/superadmin/backup', 'POST'));
+
+function testEndpoint(url, method = 'GET') {
+  const headers = {
+    'Content-Type': 'application/json'
+  };
+
+  if (currentAuth) {
+    headers['Authorization'] = 'Basic ' + currentAuth;
   }
 
-  function getAuthHeader(){
-    if(!auth || !auth.username) return undefined;
-    const raw = `${auth.username}:${auth.password ?? ''}`;
-    const token = (typeof btoa === 'function') ? btoa(raw) : '';
-    return 'Basic ' + token;
-  }
-
-  function updateAuthUI(){
-    const isLoggedIn = auth && auth.username;
-
-    // Show/hide panels
-    $('loginForm').style.display = isLoggedIn ? 'none' : 'block';
-    $('loggedInPanel').style.display = isLoggedIn ? 'block' : 'none';
-    $('adminPanel').style.display = isLoggedIn ? 'block' : 'none';
-
-    if (isLoggedIn) {
-      $('userInfo').textContent = `Увійшли як: ${auth.username}`;
-      $('authUser').value = auth.username;
-      $('authPass').value = '';
+  fetch(url, {
+    method: method,
+    headers: headers
+  })
+  .then(response => {
+    if (response.ok) {
+      return response.text();
     } else {
-      $('authStatus').textContent = 'Вихід з системи';
-      $('authUser').value = '';
-      $('authPass').value = '';
+      throw new Error(`HTTP ${response.status} - ${response.statusText}`);
     }
-  }
-
-  async function fetchJSON(url, opts = {}){
-    const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-    const authHeader = getAuthHeader();
-    if(authHeader) headers['Authorization'] = authHeader;
-
-    const res = await fetch(url, { ...opts, headers });
-    if(!res.ok){
-      const msg = await res.text();
-      throw new Error(msg || `${res.status} ${res.statusText}`);
-    }
-    if(res.status === 204) return null;
-
-    const ct = res.headers.get('content-type') || '';
-    if(ct.includes('application/json')) return res.json();
-    return res.text();
-  }
-
-  function setForm(game){
-    $('id').value = game?.id ?? '';
-    $('title').value = game?.title ?? '';
-    $('platform').value = game?.platform ?? '';
-    $('price').value = game?.price ?? '';
-    $('seller').value = game?.seller ?? '';
-  }
-
-  function getForm(){
-    return {
-      id: $('id').value ? Number($('id').value) : undefined,
-      title: $('title').value.trim(),
-      platform: $('platform').value,
-      price: Number($('price').value || 0),
-      seller: $('seller').value.trim()
-    }
-  }
-
-  function renderRows(items){
-    const tbody = document.querySelector('#gamesTable tbody');
-    tbody.innerHTML = '';
-    items.forEach(g => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${g.id}</td>
-        <td>${escapeHtml(g.title)}</td>
-        <td>${escapeHtml(g.platform)}</td>
-        <td>${Number(g.price).toFixed(2)}</td>
-        <td>${escapeHtml(g.seller ?? '')}</td>
-        <td>
-          <div class="actions">
-            <button data-act="edit">Edit</button>
-            <button class="btn-danger" data-act="del">Del</button>
-          </div>
-        </td>`;
-      tr.addEventListener('click', (e) => {
-        const act = e.target?.dataset?.act;
-        if(act === 'edit'){ setForm(g); }
-        if(act === 'del'){ doDelete(g.id); }
-      });
-      tbody.appendChild(tr);
-    });
-    $('countLabel').textContent = items.length + ' записів';
-  }
-
-  function escapeHtml(str){
-    return String(str ?? '')
-      .replace(/&/g,'&amp;')
-      .replace(/</g,'&lt;')
-      .replace(/>/g,'&gt;')
-      .replace(/"/g,'&quot;')
-      .replace(/'/g,'&#039;');
-  }
-
-  async function load(){
-    try {
-      const data = await fetchJSON(API);
-      renderRows(data);
-    } catch(e) {
-      alert('Помилка завантаження: ' + e.message);
-    }
-  }
-
-  async function doCreate(){
-    const g = getForm();
-    const created = await fetchJSON(API, { method:'POST', body: JSON.stringify(g) });
-    setForm(created);
-    await load();
-  }
-
-  async function doUpdate(){
-    const g = getForm();
-    if(!g.id){ alert('Спочатку оберіть рядок для редагування'); return; }
-    const updated = await fetchJSON(`${API}/${g.id}`, { method:'PUT', body: JSON.stringify(g) });
-    setForm(updated);
-    await load();
-  }
-
-  async function doDelete(id){
-    const targetId = id ?? getForm().id;
-    if(!targetId){ alert('Немає ID для видалення'); return; }
-    if(!confirm('Видалити запис #' + targetId + '?')) return;
-    await fetchJSON(`${API}/${targetId}`, { method:'DELETE' });
-    setForm({});
-    await load();
-  }
-
-  // Authentication actions
-  $('loginBtn').addEventListener('click', async ()=>{
-    const username = $('authUser').value.trim();
-    const password = $('authPass').value;
-
-    if (!username || !password) {
-      alert('Введіть користувача і пароль');
-      return;
-    }
-
-    // Test authentication with a simple API call
-    const testAuth = { username, password };
-    const raw = `${username}:${password}`;
-    const token = btoa(raw);
-
-    try {
-      const response = await fetch('/api/games', {
-        headers: { 'Authorization': 'Basic ' + token }
-      });
-
-      if (response.ok) {
-        auth = testAuth;
-        localStorage.setItem('basicAuth', JSON.stringify(auth));
-        updateAuthUI();
-        await load();
-        alert('Успішний вхід!');
-      } else {
-        alert('Невірні дані для входу');
-      }
-    } catch(e) {
-      alert('Помилка входу: ' + e.message);
-    }
+  })
+  .then(data => {
+    document.getElementById('testResult').textContent = `✓ ${url}: ${data}`;
+    document.getElementById('testResult').style.color = 'green';
+  })
+  .catch(error => {
+    document.getElementById('testResult').textContent = `✗ ${url}: ${error.message}`;
+    document.getElementById('testResult').style.color = 'red';
   });
+}
 
-  $('logoutBtn').addEventListener('click', ()=>{
-    auth = null;
-    localStorage.removeItem('basicAuth');
-    updateAuthUI();
-    alert('Ви вийшли з системи');
-  });
+// Auto-fill password when user changes
+document.getElementById('authUser').addEventListener('change', function() {
+  document.getElementById('authPass').value = this.value;
+});
 
-  // Hello endpoints testers
-  async function testHello(path){
-    $('helloResult').textContent = '...';
-    try {
-      const txt = await fetchJSON(`/api/games/hello/${path}`, { headers: { 'Accept': 'text/plain' } });
-      $('helloResult').textContent = String(txt);
-    } catch(e){
-      $('helloResult').textContent = `❌ ${e.message}`;
-    }
-  }
-
-  $('testHelloUser').addEventListener('click', ()=> testHello('user'));
-  $('testHelloAdmin').addEventListener('click', ()=> testHello('admin'));
-  $('testHelloUnknown').addEventListener('click', ()=> testHello('unknown'));
-
-  // Form actions
-  $('gameForm').addEventListener('submit', (e)=>{ e.preventDefault(); doCreate().catch(err => alert(err.message)); });
-  $('updateBtn').addEventListener('click', ()=> doUpdate().catch(err => alert(err.message)));
-  $('deleteBtn').addEventListener('click', ()=> doDelete().catch(err => alert(err.message)));
-  $('clearFormBtn').addEventListener('click', ()=> setForm({}));
-  $('refreshBtn').addEventListener('click', ()=> load().catch(err => alert(err.message)));
-
-  // Initialize
-  updateAuthUI();
-  if (auth && auth.username) {
-    load();
-  }
+// Set default password
+document.getElementById('authPass').value = 'user';
 </script>
+
 </body>
 </html>

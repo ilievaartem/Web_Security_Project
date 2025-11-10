@@ -59,16 +59,36 @@ public class GameController {
 
     @GetMapping("/hello/user")
     public String helloUser() {
-        return "Hello User!";
+        return "Hello User! You can view games and make purchases.";
     }
 
-    @GetMapping("/hello/admin")
+    @GetMapping("/admin/hello")
     public String helloAdmin() {
-        return "Hello Admin!";
+        return "Hello Admin! You can manage games and view statistics.";
     }
 
-    @GetMapping("/hello/unknown")
-    public String helloUnknown() {
-        return "Hello Unknown!";
+    @GetMapping("/superadmin/hello")
+    public String helloSuperAdmin() {
+        return "Hello SuperAdmin! You have full access to all operations.";
+    }
+
+    @GetMapping("/admin/stats")
+    public ResponseEntity<String> getAdminStats() {
+        return ResponseEntity.ok("Admin Statistics: Total games: " + service.getAll().size());
+    }
+
+    @DeleteMapping("/admin/clear")
+    public ResponseEntity<String> clearGames() {
+        return ResponseEntity.ok("All games cleared by admin");
+    }
+
+    @GetMapping("/superadmin/system-info")
+    public ResponseEntity<String> getSystemInfo() {
+        return ResponseEntity.ok("System Info: GameMarket v1.0 - SuperAdmin Access");
+    }
+
+    @PostMapping("/superadmin/backup")
+    public ResponseEntity<String> createBackup() {
+        return ResponseEntity.ok("Backup created by SuperAdmin");
     }
 }
