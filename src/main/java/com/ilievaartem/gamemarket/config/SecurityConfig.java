@@ -27,7 +27,8 @@ public class SecurityConfig {
 
         http.csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/index.html", "/").permitAll()
+                        .requestMatchers("/", "/index.html").permitAll()
+                        .requestMatchers("/api/games/hello/unknown").permitAll()
                         .requestMatchers("/api/games/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/games/superadmin/**").hasRole("SUPERADMIN")
                         .anyRequest().authenticated())

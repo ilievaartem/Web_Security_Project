@@ -57,6 +57,16 @@ public class GameService {
     }
 
     private GameResponse toResponse(Game e) {
-        return new GameResponse(e.getId(), e.getTitle(), e.getPlatform(), e.getPrice(), e.getSeller());
+        return new GameResponse(
+                e.getId(),
+                e.getTitle(),
+                e.getPlatform(),
+                e.getPrice(),
+                e.getSeller(),
+                e.getCreatedAt(),
+                e.getUpdatedAt(),
+                e.getCreatedBy(),
+                e.getUpdatedBy()
+        );
     }
 }

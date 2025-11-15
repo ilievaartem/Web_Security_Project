@@ -153,6 +153,65 @@ document.getElementById('authUser').addEventListener('change', function() {
 
 // Set default password
 document.getElementById('authPass').value = 'user';
+
+// Games management logic
+const gamesListDiv = document.getElementById('gamesList');
+
+function renderGamesList(games) {
+  if (!Array.isArray(games) || games.length === 0) {
+    gamesListDiv.innerHTML = '<p class="muted">Немає ігор</p>';
+    return;
+  }
+  const rows = games.map(g => `
+    <tr>
+      <td>${g.id}</td>
+      <td>${g.title}</td>
+      <td>${g.platform}</td>
+      <td>${g.price}</td>
+      <td>${g.seller ?? ''}</td>
+      <td>${g.createdAt ?? ''}</td>
+      <td>${g.updatedAt ?? ''}</td>
+      <td>${g.createdBy ?? ''}</td>
+      <td>${g.updatedBy ?? ''}</td>
+    </tr>`).join('');
+  gamesListDiv.innerHTML = `
+    <table class="table">
+      <thead>
+        <tr>
+          <th>ID</th><th>Назва</th><th>Платформа</th><th>Ціна</th><th>Продавець</th>
+          <th>Створено</th><th>Оновлено</th><th>Створив</th><th>Оновив</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function authHeaders() {
+  const headers = { 'Content-Type': 'application/json' };
+  if (currentAuth) headers['Authorization'] = 'Basic ' + currentAuth;
+  return headers;
+}
+
+document.getElementById('loadGames').addEventListener('click', () => {
+  fetch('/api/games', { headers: authHeaders() })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(renderGamesList)
+    .catch(e => { gamesListDiv.innerHTML = `<span class="error">${e.message}</span>`; });
+});
+
+document.getElementById('addGame').addEventListener('click', () => {
+  const title = prompt('Назва гри:', 'New Game');
+  if (!title) return;
+  const platform = prompt('Платформа:', 'PC') || 'PC';
+  const priceStr = prompt('Ціна:', '9.99') || '0';
+  const price = parseFloat(priceStr);
+  const seller = prompt('Продавець:', 'Me') || null;
+  const body = JSON.stringify({ title, platform, price, seller });
+  fetch('/api/games', { method: 'POST', headers: authHeaders(), body })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(() => document.getElementById('loadGames').click())
+    .catch(e => alert('Помилка: ' + e.message));
+});
 </script>
 
 </body>

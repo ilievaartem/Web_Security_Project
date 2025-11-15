@@ -91,4 +91,9 @@ public class GameController {
     public ResponseEntity<String> createBackup() {
         return ResponseEntity.ok("Backup created by SuperAdmin");
     }
+
+    @GetMapping("/hello/unknown")
+    public String helloUnknown() {
+        return "Hello Unknown!";
+    }
 }
